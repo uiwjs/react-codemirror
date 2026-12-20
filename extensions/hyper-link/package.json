@@ -52,6 +52,7 @@
   "jest": {
     "coverageReporters": [
       "lcov",
+      "json",
       "json-summary"
     ]
   }

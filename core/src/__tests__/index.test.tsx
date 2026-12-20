@@ -4,7 +4,10 @@ import renderer from 'react-test-renderer';
 import { render, fireEvent, screen } from '@testing-library/react';
 // import userEvent from '@testing-library/user-event';
 // import '@testing-library/jest-dom';
+import { EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import CodeMirror, { ReactCodeMirrorRef } from '..';
+import { useCodeMirror } from '../useCodeMirror';
 
 const layoutRect = {
   x: 0,
@@ -181,4 +184,120 @@ it("CodeMirror doesn't echo changes", async () => {
   const { rerender } = render(<CodeMirror value="value a" onChange={handleChange} />);
   rerender(<CodeMirror value="value b" onChange={handleChange} />);
   expect(handleChange).not.toHaveBeenCalled();
+});
+
+it('CodeMirror theme none and custom theme', async () => {
+  const noneTree = renderer.create(<CodeMirror theme="none" />).toJSON();
+  if (noneTree && !Array.isArray(noneTree)) {
+    expect(noneTree.props.className).toEqual('cm-theme-none');
+  }
+
+  const customTheme = EditorView.theme({ '&': { color: 'red' } });
+  const customTree = renderer.create(<CodeMirror theme={customTheme} />).toJSON();
+  if (customTree && !Array.isArray(customTree)) {
+    expect(customTree.props.className).toEqual('cm-theme');
+  }
+});
+
+it('CodeMirror rejects a non-string value', () => {
+  const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  expect(() => renderer.create(<CodeMirror value={1 as unknown as string} />)).toThrow(
+    'value must be typeof string but got number',
+  );
+  spy.mockRestore();
+});
+
+it('CodeMirror statistics, create, dimensions, and setup options', async () => {
+  const onStatistics = jest.fn();
+  const onCreateEditor = jest.fn();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+
+  render(
+    <CodeMirror
+      ref={ref}
+      value={'hello\nworld'}
+      height="200px"
+      minHeight="100px"
+      maxHeight="300px"
+      width="400px"
+      minWidth="200px"
+      maxWidth="500px"
+      readOnly
+      indentWithTab={false}
+      basicSetup={{ lineNumbers: false }}
+      onStatistics={onStatistics}
+      onCreateEditor={onCreateEditor}
+    />,
+  );
+
+  expect(onCreateEditor).toHaveBeenCalled();
+  expect(onStatistics).toHaveBeenCalled();
+  expect(onStatistics.mock.calls[0][0].lineCount).toBe(2);
+
+  ref.current?.view?.dispatch({
+    changes: { from: 0, insert: '!' },
+  });
+  expect(onStatistics.mock.calls.length).toBeGreaterThan(1);
+});
+
+it('CodeMirror initialState and unmount cleanup', async () => {
+  const json = EditorState.create({ doc: 'from json' }).toJSON();
+  const onChange = jest.fn();
+  const { unmount } = render(<CodeMirror value="typed" onChange={onChange} initialState={{ json }} />);
+  unmount();
+});
+
+it('CodeMirror typing delays external value updates', async () => {
+  jest.useFakeTimers();
+  const onChange = jest.fn();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="abc" onChange={onChange} />);
+
+  ref.current?.view?.dispatch({
+    changes: { from: 3, insert: 'd' },
+  });
+  expect(onChange).toHaveBeenCalledWith('abcd', expect.anything());
+
+  rerender(<CodeMirror ref={ref} value="remote" onChange={onChange} />);
+  expect(ref.current?.view?.state.doc.toString()).toBe('abcd');
+
+  ref.current?.view?.dispatch({
+    changes: { from: 4, insert: 'e' },
+  });
+  expect(onChange).toHaveBeenCalledWith('abcde', expect.anything());
+
+  jest.advanceTimersByTime(250);
+  expect(ref.current?.view?.state.doc.toString()).toBe('remote');
+  jest.useRealTimers();
+});
+
+it('CodeMirror cancels the typing latch on unmount', () => {
+  jest.useFakeTimers();
+  const onChange = jest.fn();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { unmount } = render(<CodeMirror ref={ref} value="abc" onChange={onChange} />);
+
+  ref.current?.view?.dispatch({
+    changes: { from: 3, insert: 'd' },
+  });
+  unmount();
+  jest.advanceTimersByTime(250);
+  jest.useRealTimers();
+});
+
+it('useCodeMirror accepts an external container and undefined value', () => {
+  function Demo() {
+    const host = React.useRef<HTMLDivElement | null>(null);
+    const [, setReady] = React.useState(false);
+    React.useEffect(() => {
+      setReady(true);
+    }, []);
+    useCodeMirror({
+      container: host.current,
+      value: undefined,
+    });
+    return <div ref={host} />;
+  }
+
+  render(<Demo />);
 });

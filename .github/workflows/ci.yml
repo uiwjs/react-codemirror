@@ -31,12 +31,12 @@ jobs:
       - run: npm run doc
 
       - run: cp -rp www/build ./
-      - run: cp -rp core/coverage build
+      - run: cp -rp coverage build
 
       - name: Create Coverage Badges
         uses: jaywcjlove/coverage-badges-cli@main
         with:
-          source: core/coverage/coverage-summary.json
+          source: coverage/coverage-summary.json
           output: build/coverage/badges.svg
 
       - name: Generate Contributors Images
@@ -83,7 +83,7 @@ jobs:
           draft: false
           body: |
             [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-048754?logo=buymeacoffee)](https://jaywcjlove.github.io/#/sponsor) [![](https://img.shields.io/badge/Open%20in-unpkg-blue)](https://uiwjs.github.io/npm-unpkg/#/pkg/@uiw/react-codemirror@${{steps.changelog.outputs.version}}/file/README.md)
-            
+
             Documentation ${{ steps.changelog.outputs.tag }}: https://raw.githack.com/uiwjs/react-codemirror/${{ steps.changelog.outputs.gh-pages-short-hash }}/index.html  
             Comparing Changes: ${{ steps.changelog.outputs.compareurl }}  
 
@@ -109,42 +109,35 @@ jobs:
         working-directory: ./themes/theme/
         continue-on-error: true
 
-
       - name: 📦 @uiw/codemirror-theme-abcdef publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/abcdef/
         continue-on-error: true
-  
 
       - name: 📦 @uiw/codemirror-themes-abyss publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/abyss/
         continue-on-error: true
-  
 
       - name: 📦 @uiw/codemirror-themes-all publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/all/
         continue-on-error: true
 
-
       - name: 📦 @uiw/codemirror-theme-okaidia publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/okaidia/
         continue-on-error: true
-
 
       - name: 📦 @uiw/codemirror-theme-quietlight publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/quietlight/
         continue-on-error: true
 
-
       - name: 📦 @uiw/codemirror-theme-red publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance
         working-directory: ./themes/red/
         continue-on-error: true
-
 
       - name: 📦 @uiw/codemirror-theme-solarized publish to NPM
         run: NODE_AUTH_TOKEN="" npm publish --access public --provenance

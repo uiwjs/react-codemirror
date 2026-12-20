@@ -228,6 +228,30 @@ describe('@uiw/codemirror-extensions-hyper-link', () => {
       expect(getLinkIcons(parent)[0].getAttribute('href')).toBe('https://google.com');
     });
 
+    it('keeps the matched text as the URL when handle is omitted', () => {
+      const { parent } = createView('Hyper Link', [
+        hyperLinkExtension({
+          regexp: /Hyper/gi,
+        }),
+        hyperLinkStyle,
+      ]);
+
+      expect(getLinkIcons(parent)[0].getAttribute('href')).toBe('Hyper');
+    });
+
+    it('does not rebuild decorations when only the selection changes', () => {
+      const { view, parent } = createView('Hyper Link', [
+        hyperLinkExtension({
+          regexp: /Hyper/gi,
+          match: { Hyper: 'https://google.com' },
+        }),
+        hyperLinkStyle,
+      ]);
+
+      view.dispatch({ selection: { anchor: 1 } });
+      expect(getLinkIcons(parent)).toHaveLength(1);
+    });
+
     it('updates custom decorations when the document changes', () => {
       const { view, parent } = createView('Hyper', [
         hyperLinkExtension({
@@ -281,6 +305,19 @@ describe('@uiw/codemirror-extensions-hyper-link', () => {
       expect(custom).not.toBeNull();
       expect(custom?.textContent).toBe('open');
       expect(custom?.getAttribute('href')).toContain('from=anchor');
+    });
+
+    it('falls back to the default anchor when the callback returns nothing', () => {
+      const { parent } = createView('https://example.com', [
+        hyperLinkExtension({
+          anchor: () => undefined as unknown as HTMLAnchorElement,
+        }),
+        hyperLinkStyle,
+      ]);
+
+      const icons = getLinkIcons(parent);
+      expect(icons).toHaveLength(1);
+      expect(icons[0].getAttribute('href')).toBe('https://example.com');
     });
   });
 

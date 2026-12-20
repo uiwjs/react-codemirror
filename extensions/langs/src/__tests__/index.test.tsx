@@ -185,5 +185,15 @@ describe('@uiw/codemirror-extensions-langs', () => {
         expect(result).toBeDefined();
       }
     });
+
+    it('should load every registered language', () => {
+      expect(langNames.length).toBeGreaterThan(200);
+
+      langNames.forEach((name) => {
+        const result = loadLanguage(name);
+        expect(result).toBeDefined();
+        expect(result).toHaveProperty('extension');
+      });
+    });
   });
 });

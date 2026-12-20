@@ -9,7 +9,7 @@
     "start": "npm run-script start --workspace www",
     "⬆️⬆️⬆️⬆️⬆️ package ⬆️⬆️⬆️⬆️⬆️": "▲▲▲▲▲ package ▲▲▲▲▲",
     "test": "lerna exec \"tsbb test --no-watchman\" --scope @uiw/react-codemirror --scope @uiw/codemirror-extensions-hyper-link",
-    "coverage": "lerna exec \"tsbb test --coverage --bail --no-watchman\" --scope @uiw/react-codemirror --scope @uiw/codemirror-extensions-langs --scope @uiw/codemirror-extensions-hyper-link",
+    "coverage": "lerna exec \"tsbb test --coverage --bail --no-watchman\" --scope @uiw/react-codemirror --scope @uiw/codemirror-extensions-langs --scope @uiw/codemirror-extensions-hyper-link && node scripts/merge-coverage.cjs",
     "check:theme-dependencies": "node themes/_scripts/check-runtime-dependencies.cjs",
     "prepare": "husky",
     "version": "lerna version --exact --force-publish --no-push --no-git-tag-version",
