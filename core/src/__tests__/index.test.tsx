@@ -6,41 +6,81 @@ import { render, fireEvent, screen } from '@testing-library/react';
 // import '@testing-library/jest-dom';
 import CodeMirror, { ReactCodeMirrorRef } from '..';
 
-// Setup JSDOM mocks for CodeMirror
-beforeAll(() => {
-  // Mock Range.getClientRects
+const layoutRect = {
+  x: 0,
+  y: 0,
+  top: 0,
+  left: 0,
+  bottom: 16,
+  right: 100,
+  width: 100,
+  height: 16,
+  toJSON: () => ({}),
+};
+
+function createClientRects() {
+  const rects = [layoutRect] as unknown as DOMRectList;
+  (rects as unknown as { item: (index: number) => typeof layoutRect | null }).item = (index: number) =>
+    index === 0 ? layoutRect : null;
+  return rects;
+}
+
+function installLayoutMocks() {
+  const getClientRects = () => createClientRects();
+  const getBoundingClientRect = () => layoutRect;
+
   Object.defineProperty(global.Range.prototype, 'getClientRects', {
+    configurable: true,
     writable: true,
-    value: jest.fn(() => ({
-      length: 1,
-      item: () => ({ bottom: 16, height: 16, left: 0, right: 100, top: 0, width: 100 }),
-      [Symbol.iterator]: function* () {
-        yield { bottom: 16, height: 16, left: 0, right: 100, top: 0, width: 100 };
-      },
-    })),
+    value: getClientRects,
   });
-
   Object.defineProperty(global.Range.prototype, 'getBoundingClientRect', {
+    configurable: true,
     writable: true,
-    value: jest.fn(() => ({ bottom: 16, height: 16, left: 0, right: 100, top: 0, width: 100 })),
+    value: getBoundingClientRect,
   });
+  Object.defineProperty(global.Element.prototype, 'getClientRects', {
+    configurable: true,
+    writable: true,
+    value: getClientRects,
+  });
+  Object.defineProperty(global.Element.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    writable: true,
+    value: getBoundingClientRect,
+  });
+  Object.defineProperty(global.Element.prototype, 'scrollIntoView', {
+    configurable: true,
+    writable: true,
+    value: () => undefined,
+  });
+}
 
-  // Mock observers used by CodeMirror internals in JSDOM.
+// Setup JSDOM mocks for CodeMirror.
+// Use plain functions instead of jest.fn(): tsbb enables resetMocks, which would
+// otherwise clear mock implementations and make getClientRects() return undefined.
+beforeAll(() => {
+  installLayoutMocks();
+
   class MockIntersectionObserver {
-    observe = jest.fn();
-    unobserve = jest.fn();
-    disconnect = jest.fn();
-    takeRecords = jest.fn(() => []);
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
   }
   class MockResizeObserver {
-    observe = jest.fn();
-    unobserve = jest.fn();
-    disconnect = jest.fn();
+    observe() {}
+    unobserve() {}
+    disconnect() {}
   }
   class MockMutationObserver {
-    observe = jest.fn();
-    disconnect = jest.fn();
-    takeRecords = jest.fn(() => []);
+    observe() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
   }
   global.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
   global.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
@@ -49,20 +89,14 @@ beforeAll(() => {
   window.ResizeObserver = global.ResizeObserver;
   window.MutationObserver = global.MutationObserver;
 
-  // Mock element properties
-  Object.defineProperty(global.HTMLElement.prototype, 'clientHeight', { get: () => 100 });
-  Object.defineProperty(global.HTMLElement.prototype, 'clientWidth', { get: () => 500 });
-  Object.defineProperty(global.HTMLElement.prototype, 'offsetHeight', { get: () => 100 });
-  Object.defineProperty(global.HTMLElement.prototype, 'offsetWidth', { get: () => 500 });
-  Object.defineProperty(global.Element.prototype, 'scrollIntoView', { writable: true, value: jest.fn() });
+  Object.defineProperty(global.HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 100 });
+  Object.defineProperty(global.HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 500 });
+  Object.defineProperty(global.HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 100 });
+  Object.defineProperty(global.HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 500 });
+});
 
-  // Suppress CodeMirror JSDOM warnings
-  const originalError = console.error;
-  console.error = (...args) => {
-    if (args[0]?.toString?.().includes('getClientRects') || args[0]?.toString?.().includes('observe is not a function'))
-      return;
-    originalError.apply(console, args);
-  };
+beforeEach(() => {
+  installLayoutMocks();
 });
 
 it('CodeMirror', async () => {
