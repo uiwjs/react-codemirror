@@ -1,5 +1,5 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
-import { EditorStateConfig, StateEffect } from '@codemirror/state';
+import { EditorSelection, EditorState, EditorStateConfig, StateEffect } from '@codemirror/state';
 import { getDefaultExtensions } from '@uiw/react-codemirror';
 import { MergeView, MergeConfig, DirectMergeConfig } from '@codemirror/merge';
 import { useStore } from './store';
@@ -12,6 +12,22 @@ export interface InternalRef {
   modified?: EditorStateConfig;
   config?: DirectMergeConfig;
 }
+
+/** The selection to carry over when an editor is rebuilt. A selected range is only kept if the document is the same. */
+const getSelection = (before: EditorState, { doc, selection }: EditorState) =>
+  doc.eq(before.doc) ? before.selection : EditorSelection.single(selection.ranges[0].from);
+
+const restoreSelection = (editor: EditorView, { ranges, mainIndex }: EditorSelection) => {
+  if (ranges.every((range) => range.empty && range.from === 0)) return;
+  const clamp = (pos: number) => Math.min(pos, editor.state.doc.length);
+  editor.focus();
+  editor.dispatch({
+    selection: EditorSelection.create(
+      ranges.map((range) => EditorSelection.range(clamp(range.anchor), clamp(range.head))),
+      mainIndex,
+    ),
+  });
+};
 
 export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((props, ref) => {
   const {
@@ -102,6 +118,8 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
   }, [view, editor, originalExtension, modifiedExtension]);
 
   useEffect(() => {
+    const originalState = view.current?.a.state;
+    const modifiedState = view.current?.b.state;
     if (original && original.doc && view.current) {
       const originalDoc = view.current?.a.state.doc.toString();
       if (originalDoc !== original.doc) {
@@ -127,8 +145,8 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
       }
     }
     if (destroyRerender && view.current) {
-      const originalFrom = view.current.a.state.selection.ranges[0].from;
-      const modifiedFrom = view.current.b.state.selection.ranges[0].from;
+      const originalSelection = getSelection(originalState!, view.current.a.state);
+      const modifiedSelection = getSelection(modifiedState!, view.current.b.state);
       view.current.destroy();
       view.current = new MergeView({
         a: {
@@ -148,24 +166,8 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
         parent: editor.current!,
         ...opts,
       });
-      if (originalFrom) {
-        view.current.a.focus();
-        view.current.a.dispatch({
-          selection: {
-            anchor: originalFrom,
-            head: originalFrom,
-          },
-        });
-      }
-      if (modifiedFrom) {
-        view.current.b.focus();
-        view.current.b.dispatch({
-          selection: {
-            anchor: modifiedFrom,
-            head: modifiedFrom,
-          },
-        });
-      }
+      restoreSelection(view.current.a, originalSelection);
+      restoreSelection(view.current.b, modifiedSelection);
     }
   }, [view, theme, editor.current, original, modified, originalExtension, modifiedExtension, destroyRerender]);
 
