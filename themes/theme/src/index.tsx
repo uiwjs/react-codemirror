@@ -64,7 +64,7 @@ export const createTheme = ({ theme, settings = {}, styles = [] }: CreateThemeOp
   if (settings.fontSize) {
     baseStyle.fontSize = settings.fontSize;
   }
-  if (settings.background || settings.foreground) {
+  if (Object.keys(baseStyle).length) {
     themeOptions['&'] = baseStyle;
   }
 
