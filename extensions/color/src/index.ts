@@ -50,10 +50,10 @@ function colorDecorations(view: EditorView) {
          * rgba( 255 255 255 /  );       ❌ ❌ ❌
          * ```
          */
-        if (type.name === 'CallExpression' && callExp.startsWith('rgb')) {
+        if (type.name === 'CallExpression' && /^rgba?\(/i.test(callExp)) {
           const match =
-            /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,?\s*(\d{1,3})\s*(,\s*\d*\.\d*\s*)?\)/i.exec(callExp) ||
-            /rgba?\(\s*(\d{1,3})\s*(\d{1,3})\s*(\d{1,3})\s*(\/?\s*\d+%)?(\/\s*\d+\.\d\s*)?\)/i.exec(callExp);
+            /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,?\s*(\d{1,3})\s*(,\s*\d*\.?\d+%?\s*)?\)/i.exec(callExp) ||
+            /rgba?\(\s*(\d{1,3})\s*(\d{1,3})\s*(\d{1,3})\s*(\/\s*\d*\.?\d+%?\s*)?\)/i.exec(callExp);
           if (!match) return;
           const [_, r, g, b, a] = match;
           const hex = rgbToHex(Number(r), Number(g), Number(b));
@@ -240,7 +240,7 @@ export const colorView = (showPicker: boolean = true) =>
           const comma = (target.dataset.colorraw || '').indexOf(',') > 4;
           let converted = target.value;
           if (data.colorType === ColorType.rgb) {
-            let funName = colorraw?.match(/^(rgba?)/) ? colorraw?.match(/^(rgba?)/)![0] : undefined;
+            let funName = colorraw?.match(/^(rgba?)/i) ? colorraw?.match(/^(rgba?)/i)![0] : undefined;
             if (comma) {
               converted = rgb
                 ? `${funName}(${rgb.r}, ${rgb.g}, ${rgb.b}${data.alpha ? ', ' + data.alpha.trim() : ''})`
