@@ -1,6 +1,6 @@
 // gen-langs-map.cjs
 // 将 CodeMirror 的 languages 配置（含动态 import/legacy/sql 包装）
-// 生成一个静态打包用的映射：扩展名 -> 对应加载函数
+// 生成一个静态打包用的映射：扩展名、语言名称和别名 -> 对应加载函数
 // 运行：node gen-langs-map.cjs input.js > langs.generated.ts
 
 const fs = require('fs');
@@ -183,7 +183,8 @@ if (!languagesArray) {
   process.exit(1);
 }
 
-const entries = []; // [{ext, expr}]
+const entries = [];
+const aliases = new Map();
 for (const el of languagesArray.elements) {
   if (!el) continue;
   // 期望是 language.LanguageDescription.of({ ... })
@@ -193,8 +194,8 @@ for (const el of languagesArray.elements) {
   const obj = el.arguments?.[0];
   if (!obj || obj.type !== 'ObjectExpression') continue;
 
-  const exts = arrStrs(getProp(obj, 'extensions')); // 只用 extensions 做键
-  if (!exts.length) continue; // 没有扩展名就无法生成键（例如 Dockerfile/Nginx 等）
+  const exts = arrStrs(getProp(obj, 'extensions'));
+  if (!exts.length) continue; // 只为现有扩展名支持的语言添加别名
 
   // load 方法
   const loadProp = getProp(obj, 'load');
@@ -203,40 +204,38 @@ for (const el of languagesArray.elements) {
 
   if (!spec) continue;
 
-  // 生成每个扩展名对应的表达式字符串
-  for (const ext of exts) {
-    let expr;
-    if (spec.kind === 'sql') {
-      // 例如： () => SQL.sql({ dialect: SQL.SQLite })
-      expr = `() => SQL.sql({ dialect: SQL.${spec.dialect} })`;
-    } else if (spec.kind === 'modern') {
-      // 例如： () => javascript({ jsx: true })
-      const callArgs = spec.args.length ? `(${spec.args.join(',')})` : '()';
-      expr = `() => ${spec.symbol}${callArgs}`;
-    } else if (spec.kind === 'legacy') {
-      // 例如： () => StreamLanguage.define(perl) 或 define(asn1({}))
-      const inner = spec.call
-        ? `${spec.symbol}(${spec.args.join(',')})`
-        : spec.symbol;
-      expr = `() => StreamLanguage.define(${inner})`;
-      if (spec.modulePath) {
-        addNamed(spec.modulePath, spec.symbol);
-        usedSymbols.add(spec.symbol);
-      }
-    } else {
-      continue;
+  let expr;
+  if (spec.kind === 'sql') {
+    // 例如： () => SQL.sql({ dialect: SQL.SQLite })
+    expr = `() => SQL.sql({ dialect: SQL.${spec.dialect} })`;
+  } else if (spec.kind === 'modern') {
+    // 例如： () => javascript({ jsx: true })
+    const callArgs = spec.args.length ? `(${spec.args.join(',')})` : '()';
+    expr = `() => ${spec.symbol}${callArgs}`;
+  } else if (spec.kind === 'legacy') {
+    // 例如： () => StreamLanguage.define(perl) 或 define(asn1({}))
+    const inner = spec.call
+      ? `${spec.symbol}(${spec.args.join(',')})`
+      : spec.symbol;
+    expr = `() => StreamLanguage.define(${inner})`;
+    if (spec.modulePath) {
+      addNamed(spec.modulePath, spec.symbol);
+      usedSymbols.add(spec.symbol);
     }
+  } else {
+    continue;
+  }
 
-    entries.push([ext, expr]);
+  for (const ext of exts) entries.push([ext, expr]);
+  const name = litStr(getProp(obj, 'name')?.value);
+  for (const alias of [name, ...arrStrs(getProp(obj, 'alias'))]) {
+    if (alias) aliases.set(alias.toLowerCase(), expr);
   }
 }
 
 entries.push(['solidity', `() => solidity`]);
 entries.push(['nix', `() => nix()`]);
 entries.push(['svelte', `() => svelte()`]);
-
-// 确保同时支持 py 和 python 键，都映射到 python() 函数
-entries.push(['python', `() => python()`]);
 
 // 组装 import 语句
 const importLines = [];
@@ -261,7 +260,8 @@ importLines.push(`import { svelte } from '@replit/codemirror-lang-svelte';`);
 importLines.push(`import { solidity } from '@replit/codemirror-lang-solidity';`);
 
 // 去重 & 排序键
-const mapObj = new Map();
+// 发生冲突时，原有扩展名和手动添加的语言优先。
+const mapObj = new Map(aliases);
 for (const [k, v] of entries) mapObj.set(k, v); // 后者覆盖前者
 const sorted = Array.from(mapObj.entries()).sort((a, b) => a[0].localeCompare(b[0]));
 
@@ -289,6 +289,7 @@ out += `} satisfies Record<string, () => LanguageSupport | StreamLanguage<unknow
 
 out += `export const langNames = Object.keys(langs) as LanguageName[];\n\n`;
 out += `export type LanguageName = keyof typeof langs;\n`;
+out += `export function loadLanguage<T extends LanguageName>(name: T): ReturnType<(typeof langs)[T]>;\n`;
 out += `export function loadLanguage(name: LanguageName) {\n`;
 out += `  return langs[name] ? langs[name]() : null;\n`;
 out += `}\n`;

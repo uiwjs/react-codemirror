@@ -72,7 +72,7 @@
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-048754?logo=buymeacoffee)](https://jaywcjlove.github.io/#/sponsor)
 [![npm version](https://img.shields.io/npm/v/@uiw/codemirror-extensions-langs.svg)](https://www.npmjs.com/package/@uiw/codemirror-extensions-langs)
 
-Load languages Extensions for CodeMirror6.
+Load CodeMirror 6 language extensions by file extension, lower-case language name or alias.
 
 ## Install
 
@@ -84,6 +84,11 @@ npm install @uiw/codemirror-extensions-langs --save
 import { loadLanguage, langNames, langs } from '@uiw/codemirror-extensions-langs';
 
 loadLanguage('tsx');
+
+// These all load the JavaScript language.
+langs.js();
+langs.javascript();
+langs.ecmascript();
 
 langs.tsx();
 
