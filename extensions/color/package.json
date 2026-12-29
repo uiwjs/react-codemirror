@@ -1,6 +1,6 @@
 {
   "name": "@uiw/codemirror-extensions-color",
-  "version": "4.25.17",
+  "version": "4.25.18",
   "description": "Color Extensions for CodeMirror6.",
   "homepage": "https://uiwjs.github.io/react-codemirror/#/extensions/color",
   "funding": "https://jaywcjlove.github.io/#/sponsor",
@@ -62,6 +62,7 @@
     ],
     "coverageReporters": [
       "lcov",
+      "json",
       "json-summary"
     ]
   }
