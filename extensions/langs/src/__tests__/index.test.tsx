@@ -4,6 +4,14 @@ import { langs, langNames, loadLanguage, type LanguageName } from '..';
 
 describe('@uiw/codemirror-extensions-langs', () => {
   describe('langs object structure', () => {
+    it('supports lower-case language names and aliases alongside extensions', () => {
+      expect(langs.javascript().language).toBe(langs.js().language);
+      expect(langs.ecmascript().language).toBe(langs.js().language);
+      expect(langs.typescript().language).toBe(langs.ts().language);
+      expect(langs.typescript().language).not.toBe(langs.js().language);
+      expect(loadLanguage('csharp')).toHaveProperty('extension');
+    });
+
     it('should have both py and python keys', () => {
       expect(langs).toHaveProperty('py');
       expect(langs).toHaveProperty('python');
@@ -59,6 +67,11 @@ describe('@uiw/codemirror-extensions-langs', () => {
   });
 
   describe('loadLanguage function', () => {
+    it('returns a non-null language for a registered key', () => {
+      const language: ReturnType<typeof langs.yaml> = loadLanguage('yaml');
+      expect(language.language).toBe(langs.yaml().language);
+    });
+
     it('should load existing languages', () => {
       const result = loadLanguage('js');
       expect(result).toBeDefined();
