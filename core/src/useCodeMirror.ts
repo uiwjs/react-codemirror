@@ -197,6 +197,9 @@ export function useCodeMirror(props: UseCodeMirror) {
       } else {
         pendingUpdate.current = forceUpdate;
       }
+    } else {
+      // The editor already shows the latest value, an older one must not replace it once the typing stops
+      pendingUpdate.current = null;
     }
   }, [value, view]);
 

@@ -271,6 +271,22 @@ it('CodeMirror typing delays external value updates', async () => {
   jest.useRealTimers();
 });
 
+it('CodeMirror keeps the typed text when an older value was rendered late', () => {
+  jest.useFakeTimers();
+  const onChange = jest.fn();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="abc" onChange={onChange} />);
+
+  ref.current?.view?.dispatch({ changes: { from: 3, insert: 'd' } });
+  ref.current?.view?.dispatch({ changes: { from: 4, insert: 'e' } });
+  rerender(<CodeMirror ref={ref} value="abcd" onChange={onChange} />);
+  rerender(<CodeMirror ref={ref} value="abcde" onChange={onChange} />);
+
+  jest.advanceTimersByTime(250);
+  expect(ref.current?.view?.state.doc.toString()).toBe('abcde');
+  jest.useRealTimers();
+});
+
 it('CodeMirror cancels the typing latch on unmount', () => {
   jest.useFakeTimers();
   const onChange = jest.fn();
