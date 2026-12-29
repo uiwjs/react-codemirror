@@ -129,7 +129,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
   useEffect(() => {
     const originalState = view.current?.a.state;
     const modifiedState = view.current?.b.state;
-    if (original && original.doc && view.current) {
+    if (original && original.doc !== undefined && view.current) {
       const originalDoc = view.current?.a.state.doc.toString();
       if (originalDoc !== original.doc) {
         view.current?.a.dispatch({
@@ -142,7 +142,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
         });
       }
     }
-    if (modified && modified.doc && view.current) {
+    if (modified && modified.doc !== undefined && view.current) {
       const modifiedDoc = view.current?.b.state.doc.toString();
       if (modifiedDoc !== modified.doc) {
         view.current?.b.dispatch({
