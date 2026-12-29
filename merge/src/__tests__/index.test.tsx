@@ -162,6 +162,24 @@ describe('CodeMirrorMerge rendering and updates', () => {
     expect(modified.state.doc.toString()).toBe('let other;');
   });
 
+  it('clears the documents without destroying the merge view', () => {
+    const { container, rerender } = render(
+      <CodeMirrorMerge destroyRerender={false}>
+        <Original value="const a = 1;" />
+        <Modified value="const b = 2;" />
+      </CodeMirrorMerge>,
+    );
+
+    rerender(
+      <CodeMirrorMerge destroyRerender={false}>
+        <Original value="" />
+        <Modified value="" />
+      </CodeMirrorMerge>,
+    );
+
+    expect(getEditors(container).map((editor) => editor.state.doc.toString())).toEqual(['', '']);
+  });
+
   it('calls onChange when either document changes', () => {
     const onOriginalChange = jest.fn();
     const onModifiedChange = jest.fn();
