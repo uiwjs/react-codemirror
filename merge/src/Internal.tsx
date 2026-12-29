@@ -1,9 +1,11 @@
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { EditorSelection, EditorState, EditorStateConfig, StateEffect } from '@codemirror/state';
-import { getDefaultExtensions } from '@uiw/react-codemirror';
+import { ExternalChange, getDefaultExtensions } from '@uiw/react-codemirror';
 import { MergeView, MergeConfig, DirectMergeConfig } from '@codemirror/merge';
 import { useStore } from './store';
 import { CodeMirrorMergeProps } from './';
+import { OriginalProps } from './Original';
+import { ModifiedProps } from './Modified';
 import { EditorView, ViewUpdate } from '@codemirror/view';
 export interface InternalRef {
   container?: HTMLDivElement | null;
@@ -28,6 +30,9 @@ const restoreSelection = (editor: EditorView, { ranges, mainIndex }: EditorSelec
     ),
   });
 };
+
+/** A change that comes from the `value` prop. `onChange` is not called for it, like in `@uiw/react-codemirror`. */
+const isExternalChange = (vu: ViewUpdate) => vu.transactions.some((tr) => tr.annotation(ExternalChange));
 
 export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((props, ref) => {
   const {
@@ -75,19 +80,23 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
     [editor, view, modified, original, opts],
   );
 
+  // The listeners outlive this render, so they have to look up the latest `onChange`
+  const onChange = useRef<{ original?: OriginalProps['onChange']; modified?: ModifiedProps['onChange'] }>({});
+  onChange.current = { original: originalExtension?.onChange, modified: modifiedExtension?.onChange };
+
   const originalUpdateListener = EditorView.updateListener.of((vu: ViewUpdate) => {
-    if (vu.docChanged && typeof originalExtension?.onChange === 'function') {
+    if (vu.docChanged && typeof onChange.current.original === 'function' && !isExternalChange(vu)) {
       const doc = vu.state.doc;
       const val = doc.toString();
-      originalExtension?.onChange(val, vu);
+      onChange.current.original(val, vu);
     }
   });
 
   const modifiedUpdateListener = EditorView.updateListener.of((vu: ViewUpdate) => {
-    if (vu.docChanged && typeof modifiedExtension?.onChange === 'function') {
+    if (vu.docChanged && typeof onChange.current.modified === 'function' && !isExternalChange(vu)) {
       const doc = vu.state.doc;
       const val = doc.toString();
-      modifiedExtension?.onChange(val, vu);
+      onChange.current.modified(val, vu);
     }
   });
 
@@ -125,6 +134,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
       if (originalDoc !== original.doc) {
         view.current?.a.dispatch({
           changes: { from: 0, to: originalDoc.length, insert: original.doc || '' },
+          annotations: [ExternalChange.of(true)],
           // effects: StateEffect.reconfigure.of([
           //   ...(originalExtension?.extension || []),
           //   ...getDefaultExtensions({ ...originalExtension?.option, theme }),
@@ -137,6 +147,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
       if (modifiedDoc !== modified.doc) {
         view.current?.b.dispatch({
           changes: { from: 0, to: modifiedDoc.length, insert: modified.doc || '' },
+          annotations: [ExternalChange.of(true)],
           // effects: StateEffect.reconfigure.of([
           //   ...(modifiedExtension?.extension || []),
           //   ...getDefaultExtensions({ ...modifiedExtension?.option, theme }),
@@ -154,6 +165,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
           extensions: [
             ...(originalExtension?.extension || []),
             ...getDefaultExtensions({ ...originalExtension?.option, theme }),
+            originalUpdateListener,
           ],
         },
         b: {
@@ -161,6 +173,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
           extensions: [
             ...(modifiedExtension?.extension || []),
             ...getDefaultExtensions({ ...modifiedExtension?.option, theme }),
+            modifiedUpdateListener,
           ],
         },
         parent: editor.current!,
