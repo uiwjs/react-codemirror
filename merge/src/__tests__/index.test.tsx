@@ -182,6 +182,51 @@ describe('CodeMirrorMerge rendering and updates', () => {
     expect(onOriginalChange).toHaveBeenCalledTimes(1);
   });
 
+  it.each([true, false])('calls the latest onChange after a re-render (destroyRerender: %s)', (destroyRerender) => {
+    const first = jest.fn();
+    const onOriginalChange = jest.fn();
+    const onModifiedChange = jest.fn();
+    const { container, rerender } = render(
+      <CodeMirrorMerge destroyRerender={destroyRerender}>
+        <Original value="const a = 1;" onChange={first} />
+        <Modified value="const b = 2;" onChange={first} />
+      </CodeMirrorMerge>,
+    );
+    rerender(
+      <CodeMirrorMerge destroyRerender={destroyRerender}>
+        <Original value="const a = 1;" onChange={onOriginalChange} />
+        <Modified value="const b = 2;" onChange={onModifiedChange} />
+      </CodeMirrorMerge>,
+    );
+
+    const [original, modified] = getEditors(container);
+    original.dispatch({ changes: { from: 0, insert: 'x' } });
+    modified.dispatch({ changes: { from: 0, insert: 'y' } });
+
+    expect(first).not.toHaveBeenCalled();
+    expect(onOriginalChange.mock.calls.map(([value]) => value)).toEqual(['xconst a = 1;']);
+    expect(onModifiedChange.mock.calls.map(([value]) => value)).toEqual(['yconst b = 2;']);
+  });
+
+  it.each([true, false])('does not echo a new value to onChange (destroyRerender: %s)', (destroyRerender) => {
+    const onChange = jest.fn();
+    const { container, rerender } = render(
+      <CodeMirrorMerge destroyRerender={destroyRerender}>
+        <Original value="const a = 1;" onChange={onChange} />
+        <Modified value="const b = 2;" onChange={onChange} />
+      </CodeMirrorMerge>,
+    );
+    rerender(
+      <CodeMirrorMerge destroyRerender={destroyRerender}>
+        <Original value="let next;" onChange={onChange} />
+        <Modified value="let other;" onChange={onChange} />
+      </CodeMirrorMerge>,
+    );
+
+    expect(getEditors(container).map((editor) => editor.state.doc.toString())).toEqual(['let next;', 'let other;']);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('ignores document updates when onChange is omitted', () => {
     const { container } = render(
       <CodeMirrorMerge destroyRerender={false}>
