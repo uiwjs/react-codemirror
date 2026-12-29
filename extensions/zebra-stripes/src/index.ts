@@ -14,13 +14,14 @@ const stepSize = Facet.define({
   },
 });
 
-let stripe = Decoration.line({
-  attributes: { class: 'cm-zebra-stripe' },
+const stripeLine = Facet.define<Decoration, Decoration>({
+  combine: (values) => values[values.length - 1],
 });
 
 function stripeDeco(view: EditorView) {
   const step = view.state.facet(stepSize) as number;
   const num = view.state.facet<Array<number>>(lineNumber);
+  const stripe = view.state.facet(stripeLine);
   const builder = new RangeSetBuilder<Decoration>();
   for (let { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to; ) {
@@ -81,9 +82,8 @@ const range = (start: number, stop: number, step: number) =>
 
 export function zebraStripes(options: ZebraStripesOptions = {}): Extension {
   const { className = 'cm-zebra-stripe' } = options;
-  stripe = Decoration.line({
-    attributes: { class: className },
-  });
+  // The options are changed below, the caller may use them again
+  options = { ...options };
   if (options.lineNumber && Array.isArray(options.lineNumber)) {
     options.step = null;
     options.lineNumber = options.lineNumber.map((item) => {
@@ -98,6 +98,7 @@ export function zebraStripes(options: ZebraStripesOptions = {}): Extension {
   const extensions = [
     options.lineNumber === null ? [] : lineNumber.of(options.lineNumber || []),
     options.step === null ? [] : stepSize.of(options.step || 2),
+    stripeLine.of(Decoration.line({ attributes: { class: className } })),
     showStripes,
   ];
   if (className) {
