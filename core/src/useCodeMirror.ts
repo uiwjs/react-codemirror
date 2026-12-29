@@ -172,6 +172,7 @@ export function useCodeMirror(props: UseCodeMirror) {
     defaultIndentWithTab,
     defaultBasicSetup,
     onChange,
+    onStatistics,
     onUpdate,
   ]);
 

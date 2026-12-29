@@ -4,7 +4,7 @@ import renderer from 'react-test-renderer';
 import { render, fireEvent, screen } from '@testing-library/react';
 // import userEvent from '@testing-library/user-event';
 // import '@testing-library/jest-dom';
-import { EditorState } from '@codemirror/state';
+import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import CodeMirror, { ReactCodeMirrorRef } from '..';
 import { useCodeMirror } from '../useCodeMirror';
@@ -238,6 +238,22 @@ it('CodeMirror statistics, create, dimensions, and setup options', async () => {
     changes: { from: 0, insert: '!' },
   });
   expect(onStatistics.mock.calls.length).toBeGreaterThan(1);
+});
+
+it('CodeMirror calls the latest onStatistics', () => {
+  const extensions: Extension[] = [];
+  const first = jest.fn();
+  const second = jest.fn();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="hello" extensions={extensions} onStatistics={first} />);
+  rerender(<CodeMirror ref={ref} value="hello" extensions={extensions} onStatistics={second} />);
+  first.mockClear();
+  second.mockClear();
+
+  ref.current?.view?.dispatch({ changes: { from: 5, insert: '!' } });
+
+  expect(first).not.toHaveBeenCalled();
+  expect(second).toHaveBeenCalledTimes(1);
 });
 
 it('CodeMirror initialState and unmount cleanup', async () => {
