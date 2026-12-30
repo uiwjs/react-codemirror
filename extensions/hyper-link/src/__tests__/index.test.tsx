@@ -139,6 +139,20 @@ describe('@uiw/codemirror-extensions-hyper-link', () => {
       ]);
     });
 
+    it.each([
+      [`["https://a.com","https://b.com/c/"]`, ['https://a.com', 'https://b.com/c/']],
+      [`['https://a.com','https://b.com']`, ['https://a.com', 'https://b.com']],
+      ['`https://a.com`,`https://b.com`', ['https://a.com', 'https://b.com']],
+      [`fetch("https://a.com").then(fn)`, ['https://a.com']],
+      [`<a href="https://a.com">a</a><a href="https://b.com">b</a>`, ['https://a.com', 'https://b.com']],
+      ['<https://a.com><br>', ['https://a.com']],
+      [`["https://a.com/b_(c)","https://a.com/d"]`, ['https://a.com/b_(c)', 'https://a.com/d']],
+      ["https://a.com/Rubik's_Cube", ["https://a.com/Rubik's_Cube"]],
+    ])('ends a URL before quotes and tags: %s', (doc, expected) => {
+      const { parent } = createView(doc);
+      expect(getLinkIcons(parent).map((icon) => icon.getAttribute('href'))).toEqual(expected);
+    });
+
     it.each(['plain text without a link', 'www.example.com', 'http://', 'https://.', 'https://a'])(
       'does not decorate %s',
       (doc) => {
