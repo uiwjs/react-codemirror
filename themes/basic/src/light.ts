@@ -9,7 +9,7 @@ export const defaultSettingsBasicLight: CreateThemeOptions['settings'] = {
   selectionMatch: '#e5e9f0',
   gutterBackground: '#eceff4',
   gutterForeground: '#2e3440',
-  gutterBorder: 'none',
+  gutterBorder: 'transparent',
   lineHighlight: '#02255f11',
 };
 

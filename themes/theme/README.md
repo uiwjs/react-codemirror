@@ -96,7 +96,7 @@ const myTheme = createTheme({
     selection: '#036dd626',
     selectionMatch: '#036dd626',
     lineHighlight: '#8a91991a',
-    gutterBorder: '1px solid #ffffff10',
+    gutterBorder: '#ffffff10',
     gutterBackground: '#fff',
     gutterForeground: '#8a919966',
   },
