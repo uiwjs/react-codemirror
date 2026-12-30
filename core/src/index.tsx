@@ -120,7 +120,8 @@ const ReactCodeMirror = forwardRef<ReactCodeMirrorRef, ReactCodeMirrorProps>((pr
   const editor = useRef<HTMLDivElement | null>(null);
   const { state, view, container, setContainer } = useCodeMirror({
     root,
-    value,
+    // Without a value, the document of `initialState` stays as it is
+    value: props.value === undefined && initialState ? undefined : value,
     autoFocus,
     theme,
     height,
