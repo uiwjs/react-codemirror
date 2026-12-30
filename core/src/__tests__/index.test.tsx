@@ -333,3 +333,14 @@ it('useCodeMirror accepts an external container and undefined value', () => {
 
   render(<Demo />);
 });
+
+it('CodeMirror initialState keeps its document without a value', () => {
+  const json = EditorState.create({ doc: 'saved content', selection: { anchor: 5 } }).toJSON();
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} initialState={{ json }} />);
+  expect(ref.current!.view!.state.doc.toString()).toBe('saved content');
+  expect(ref.current!.view!.state.selection.main.anchor).toBe(5);
+
+  rerender(<CodeMirror ref={ref} initialState={{ json }} value="new" />);
+  expect(ref.current!.view!.state.doc.toString()).toBe('new');
+});
