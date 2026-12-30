@@ -24,7 +24,10 @@ const colorState = new WeakMap<HTMLInputElement, ColorState>();
 
 type GetArrayElementType<T extends readonly any[]> = T extends readonly (infer U)[] ? U : never;
 
-function colorDecorations(view: EditorView) {
+const isDisabled = (view: EditorView, showPicker: boolean) =>
+  !showPicker || view.state.readOnly || !view.state.facet(EditorView.editable);
+
+function colorDecorations(view: EditorView, showPicker: boolean) {
   const widgets: Array<Range<Decoration>> = [];
   for (const range of view.visibleRanges) {
     syntaxTree(view.state).iterate({
@@ -65,6 +68,7 @@ function colorDecorations(view: EditorView) {
               from,
               to,
               alpha: a ? a.replace(/(\/|,)/g, '') : '',
+              showPicker,
             }),
             side: 0,
           });
@@ -107,6 +111,7 @@ function colorDecorations(view: EditorView) {
               from,
               to,
               alpha: match.a ? match.a.toString() : '',
+              showPicker,
             }),
             side: 0,
           });
@@ -121,6 +126,7 @@ function colorDecorations(view: EditorView) {
               from,
               to,
               alpha,
+              showPicker,
             }),
             side: 0,
           });
@@ -136,6 +142,7 @@ function colorDecorations(view: EditorView) {
                 from,
                 to,
                 alpha: '',
+                showPicker,
               }),
               side: 0,
             });
@@ -152,19 +159,23 @@ class ColorWidget extends WidgetType {
   private readonly state: ColorState;
   private readonly color: string;
   private readonly colorRaw: string;
+  private readonly showPicker: boolean;
 
   constructor({
     color,
     colorRaw,
+    showPicker,
     ...state
   }: ColorState & {
     color: string;
     colorRaw: string;
+    showPicker: boolean;
   }) {
     super();
     this.state = state;
     this.color = color;
     this.colorRaw = colorRaw;
+    this.showPicker = showPicker;
   }
   eq(other: ColorWidget) {
     return (
@@ -175,9 +186,10 @@ class ColorWidget extends WidgetType {
       other.state.alpha === this.state.alpha
     );
   }
-  toDOM() {
+  toDOM(view: EditorView) {
     const picker = document.createElement('input');
     colorState.set(picker, this.state);
+    picker.disabled = isDisabled(view, this.showPicker);
     picker.type = 'color';
     picker.value = this.color;
     picker.dataset['color'] = this.color;
@@ -198,26 +210,15 @@ export const colorView = (showPicker: boolean = true) =>
     class ColorView {
       decorations: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = colorDecorations(view);
+        this.decorations = colorDecorations(view, showPicker);
       }
       update(update: ViewUpdate) {
         if (update.docChanged || update.viewportChanged) {
-          this.decorations = colorDecorations(update.view);
+          this.decorations = colorDecorations(update.view, showPicker);
         }
-        const readOnly = update.view.contentDOM.ariaReadOnly === 'true';
-        const editable = update.view.contentDOM.contentEditable === 'true';
-
-        const canBeEdited = readOnly === false && editable;
-        this.changePicker(update.view, canBeEdited);
-      }
-      changePicker(view: EditorView, canBeEdited: boolean) {
-        const doms = view.contentDOM.querySelectorAll('input[type=color]');
-        doms.forEach((inp) => {
-          if (!showPicker) {
-            inp.setAttribute('disabled', '');
-          } else {
-            canBeEdited ? inp.removeAttribute('disabled') : inp.setAttribute('disabled', '');
-          }
+        const disabled = isDisabled(update.view, showPicker);
+        update.view.contentDOM.querySelectorAll<HTMLInputElement>('input[type=color]').forEach((picker) => {
+          picker.disabled = disabled;
         });
       }
     },

@@ -1,5 +1,5 @@
 import { css } from '@codemirror/lang-css';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { color, colorTheme, colorView } from '..';
 
@@ -130,11 +130,32 @@ it('disables the picker when the editor is not editable', () => {
 });
 
 it('disables the picker when the editor is read-only', () => {
-  const view = createView('#abc');
-  markEditable(view);
-  view.contentDOM.ariaReadOnly = 'true';
+  const view = createView('#abc', [css(), color, EditorState.readOnly.of(true)]);
   view.dispatch({ selection: { anchor: 0 } });
   expect(getPickers(view)[0].disabled).toBe(true);
+});
+
+it.each([
+  ['showPicker is false', [css(), colorView(false)]],
+  ['the editor is read-only', [css(), color, EditorState.readOnly.of(true)]],
+  ['the editor is not editable', [css(), color, EditorView.editable.of(false)]],
+])('disables the first and the added pickers when %s', (_, extensions) => {
+  const view = createView('#abc', extensions);
+  expect(getPickers(view).map((picker) => picker.disabled)).toEqual([true]);
+
+  view.dispatch({ changes: { from: view.state.doc.length, insert: '\nb { color: red; }' } });
+  expect(getPickers(view).map((picker) => picker.disabled)).toEqual([true, true]);
+});
+
+it('updates the picker in the same update that changes readOnly', () => {
+  const readOnly = new Compartment();
+  const view = createView('#abc', [css(), color, readOnly.of([])]);
+  expect(getPickers(view)[0].disabled).toBe(false);
+
+  view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(true)) });
+  expect(getPickers(view)[0].disabled).toBe(true);
+  view.dispatch({ effects: readOnly.reconfigure([]) });
+  expect(getPickers(view)[0].disabled).toBe(false);
 });
 
 it('rebuilds decorations after the document or viewport changes', () => {
