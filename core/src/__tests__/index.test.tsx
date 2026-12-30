@@ -4,7 +4,7 @@ import renderer from 'react-test-renderer';
 import { render, fireEvent, screen } from '@testing-library/react';
 // import userEvent from '@testing-library/user-event';
 // import '@testing-library/jest-dom';
-import { EditorState, type Extension } from '@codemirror/state';
+import { EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import CodeMirror, { ReactCodeMirrorRef } from '..';
 import { useCodeMirror } from '../useCodeMirror';
@@ -334,6 +334,81 @@ it('useCodeMirror accepts an external container and undefined value', () => {
   render(<Demo />);
 });
 
+it('CodeMirror preserves selection in unmodified prefix when value updates', () => {
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="hello world" />);
+
+  ref.current?.view?.dispatch({
+    selection: EditorSelection.range(0, 5),
+  });
+  rerender(<CodeMirror ref={ref} value="hello world!" />);
+
+  const main = ref.current!.view!.state.selection.main;
+  expect(main.anchor).toBe(0);
+  expect(main.head).toBe(5);
+  expect(ref.current!.view!.state.doc.toString()).toBe('hello world!');
+});
+
+it('CodeMirror preserves selection in unmodified suffix when value updates', () => {
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="hello world" />);
+
+  ref.current?.view?.dispatch({
+    selection: EditorSelection.range(6, 11),
+  });
+  rerender(<CodeMirror ref={ref} value="HELLO world" />);
+
+  const main = ref.current!.view!.state.selection.main;
+  expect(main.anchor).toBe(6);
+  expect(main.head).toBe(11);
+  expect(ref.current!.view!.state.doc.toString()).toBe('HELLO world');
+});
+
+it('CodeMirror shifts cursor and backward selection when text is prepended', () => {
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="hello world" />);
+
+  ref.current?.view?.dispatch({
+    selection: EditorSelection.range(11, 6),
+  });
+  rerender(<CodeMirror ref={ref} value="XX hello world" />);
+
+  const main = ref.current!.view!.state.selection.main;
+  expect(main.anchor).toBe(14);
+  expect(main.head).toBe(9);
+});
+
+it('CodeMirror preserves multiple selections across external update', () => {
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="alpha beta gamma" />);
+
+  ref.current?.view?.dispatch({
+    selection: EditorSelection.create([EditorSelection.range(0, 5), EditorSelection.range(11, 16)], 1),
+  });
+  rerender(<CodeMirror ref={ref} value="alpha BETA gamma" />);
+
+  const selection = ref.current!.view!.state.selection;
+  expect(selection.mainIndex).toBe(1);
+  expect(selection.ranges.map((r) => [r.anchor, r.head])).toEqual([
+    [0, 5],
+    [11, 16],
+  ]);
+});
+
+it('CodeMirror handles full replacement and clearing value with active selection', () => {
+  const ref = React.createRef<ReactCodeMirrorRef>();
+  const { rerender } = render(<CodeMirror ref={ref} value="hello world" />);
+
+  ref.current?.view?.dispatch({
+    selection: EditorSelection.range(6, 11),
+  });
+  rerender(<CodeMirror ref={ref} value="hi" />);
+  expect(ref.current!.view!.state.doc.toString()).toBe('hi');
+  expect(ref.current!.view!.state.selection.main.head).toBeLessThanOrEqual(2);
+
+  rerender(<CodeMirror ref={ref} value="" />);
+  expect(ref.current!.view!.state.doc.toString()).toBe('');
+  expect(ref.current!.view!.state.selection.main.head).toBe(0);
 it('CodeMirror initialState keeps its document without a value', () => {
   const json = EditorState.create({ doc: 'saved content', selection: { anchor: 5 } }).toJSON();
   const ref = React.createRef<ReactCodeMirrorRef>();

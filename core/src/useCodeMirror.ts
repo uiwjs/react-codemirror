@@ -16,6 +16,25 @@ export interface UseCodeMirror extends ReactCodeMirrorProps {
 
 const emptyExtensions: Extension[] = [];
 
+function getExternalChange(currentDoc: string, nextDoc: string) {
+  let from = 0;
+  const minLength = Math.min(currentDoc.length, nextDoc.length);
+  while (from < minLength && currentDoc.charCodeAt(from) === nextDoc.charCodeAt(from)) {
+    from++;
+  }
+  let currentEnd = currentDoc.length;
+  let nextEnd = nextDoc.length;
+  while (
+    currentEnd > from &&
+    nextEnd > from &&
+    currentDoc.charCodeAt(currentEnd - 1) === nextDoc.charCodeAt(nextEnd - 1)
+  ) {
+    currentEnd--;
+    nextEnd--;
+  }
+  return { from, to: currentEnd, insert: nextDoc.slice(from, nextEnd) };
+}
+
 export function useCodeMirror(props: UseCodeMirror) {
   const {
     value,
@@ -185,11 +204,15 @@ export function useCodeMirror(props: UseCodeMirror) {
       const isTyping = typingLatch.current && !typingLatch.current.isDone;
 
       const forceUpdate = () => {
-        if (view && value !== view.state.doc.toString()) {
-          view.dispatch({
-            changes: { from: 0, to: view.state.doc.toString().length, insert: value || '' },
-            annotations: [ExternalChange.of(true)],
-          });
+        if (view) {
+          const doc = view.state.doc.toString();
+          const nextValue = value || '';
+          if (nextValue !== doc) {
+            view.dispatch({
+              changes: getExternalChange(doc, nextValue),
+              annotations: [ExternalChange.of(true)],
+            });
+          }
         }
       };
 
