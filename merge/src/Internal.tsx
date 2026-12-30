@@ -205,7 +205,7 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
         opts.collapseUnchanged = collapseUnchanged;
       }
       if (otherStore.renderRevertControl !== renderRevertControl) {
-        opts.collapseUnchanged = collapseUnchanged;
+        opts.renderRevertControl = renderRevertControl;
       }
       if (Object.keys(opts).length && dispatch && view.current) {
         view.current.reconfigure({ ...opts });

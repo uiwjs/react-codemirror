@@ -1,5 +1,5 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import CodeMirrorMerge, { CodeMirrorMergeRef } from '..';
@@ -390,4 +390,25 @@ describe('CodeMirrorMerge rendering and updates', () => {
 
     expect(getEditors(container)).toHaveLength(2);
   });
+});
+
+it('updates the revert buttons when renderRevertControl changes', async () => {
+  const getControl = (text: string) => () => {
+    const button = document.createElement('button');
+    button.textContent = text;
+    return button;
+  };
+  const getElement = (renderRevertControl: () => HTMLElement) => (
+    <CodeMirrorMerge destroyRerender={false} revertControls="a-to-b" renderRevertControl={renderRevertControl}>
+      <Original value="const a = 1;" />
+      <Modified value="const b = 2;" />
+    </CodeMirrorMerge>
+  );
+  const { container, rerender } = render(getElement(getControl('old')));
+  const [editor] = getEditors(container);
+  await waitFor(() => expect(container.querySelector('.cm-merge-revert')?.textContent).toBe('old'));
+
+  rerender(getElement(getControl('new')));
+  await waitFor(() => expect(container.querySelector('.cm-merge-revert')?.textContent).toBe('new'));
+  expect(getEditors(container)[0]).toBe(editor);
 });
