@@ -1,0 +1,2 @@
+"use strict";(Array.isArray(globalThis.webpackChunkwww)?globalThis.webpackChunkwww:globalThis.webpackChunkwww=[]).push([[9765],{99765(e,n,h){h.r(n),h.d(n,{Component:()=>s});var l=h(1190),a=h(9632),o=h(80905),r=h(98557);function s(){return(0,r.jsx)(o.Fragment,{children:(0,r.jsx)(l.h,{value:"console.log('hello')",theme:"none",height:"400px !important",width:"100%",style:{margin:"0 0 23px 0",flex:1},extensions:[a.c.md()]})})}}}]);
+//# sourceMappingURL=9765.36b0c3c5.chunk.js.map

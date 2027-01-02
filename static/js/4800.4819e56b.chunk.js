@@ -1,0 +1,11 @@
+"use strict";(Array.isArray(globalThis.webpackChunkwww)?globalThis.webpackChunkwww:globalThis.webpackChunkwww=[]).push([[4800],{74800(e,t,o){o.r(t);var s=o(51446),n=o(1190),r=o(19232),d=o(80905),c=o(9632),i=o(31597),a=o(94458),h=o(55864),l=o(98557);const m=r.h.div`
+  padding-bottom: 30px;
+`,u=()=>{const[e,t]=(0,d.useState)(0),[o,r]=(0,d.useState)(""),{theme:u}=a.D(),p=(0,d.useContext)(i.p);return(0,l.jsxs)(h.z,{children:[(0,l.jsx)(n.h,{value:p.mdstr,theme:u,height:"200px !important",style:{margin:"0 0 23px 0"},extensions:[c.c.markdown(),s.W({scroll:e=>{e.target instanceof HTMLElement&&t(e.target.scrollTop)}}),s.Q({focus:e=>{r("focus")},blur:e=>{r("blur")}})]}),(0,l.jsxs)(m,{children:[e," ",o]})]})};o.d(t,["Component",0,()=>(0,l.jsx)(i.l,{path:()=>o.e(4861).then(()=>o(44861)),children:(0,l.jsx)(u,{})}),"EventsExample",0,u])},55864(e,t,o){var s=o(19232);const n=s.h.div`
+  flex: 1;
+  max-width: 980px;
+  padding: 20px 20px 30px 20px;
+`;s.h.div`
+  display: flex;
+  flex: 1;
+`;o.d(t,["z",0,n])},94458(e,t,o){o.d(t,{D:()=>n});var s=o(80905);function n(e="light"){const t=document.documentElement.getAttribute("data-color-mode"),[o,n]=(0,s.useState)("dark"===t?"dark":e);return(0,s.useEffect)(()=>{n("dark"===document.documentElement.getAttribute("data-color-mode")?"dark":"light"),document.addEventListener("colorschemechange",e=>{n(e.detail.colorScheme)})},[]),{theme:o,setTheme:n}}},51446(e,t,o){o.d(t,{Q:()=>d,W:()=>r});var s=o(67538);function n(e){var t=e.type,o=void 0===t?"scroll":t,n=e.events,r=e.props;return s.Z.fromClass(class{constructor(e){(this.dom=void 0,this.view=void 0,this.view=e,this.dom="dom"===o?e.dom:"content"===o?e.contentDOM:e.scrollDOM,this.dom&&r)&&Object.keys(r).forEach(e=>{this.dom[e]=r[e]});Object.keys(n||{}).forEach(e=>{n&&n[e]&&this.dom&&this.dom.addEventListener(e,n[e])})}destroy(){Object.keys(n||{}).forEach(e=>{n&&n[e]&&this.dom&&this.dom.removeEventListener(e,n[e])})}})}function r(e){return n({type:"scroll",events:e})}function d(e){return n({type:"content",events:e})}}}]);
+//# sourceMappingURL=4800.4819e56b.chunk.js.map
