@@ -114,11 +114,32 @@ describe('CodeMirrorMerge rendering and updates', () => {
 
     expect(container.firstChild).toHaveProperty('className', 'cm-merge-theme custom-merge');
     expect(ref.current?.container).toBe(container.firstChild);
+    expect(ref.current?.view?.dom).toBe(container.querySelector('.cm-mergeView'));
     expect(ref.current?.view?.a.state.doc.toString()).toBe('const a = 1;');
     expect(ref.current?.view?.b.state.doc.toString()).toBe('const b = 2;');
     expect(ref.current?.original?.doc).toBe('const a = 1;');
     expect(ref.current?.modified?.doc).toBe('const b = 2;');
     expect(ref.current?.config?.parent).toBe(container.firstChild);
+  });
+
+  it.each([true, false])('exposes the mounted scrollers after an update (destroyRerender: %s)', (destroyRerender) => {
+    let scrollers: HTMLElement[] = [];
+    const ref = (editor: CodeMirrorMergeRef | null) => {
+      if (editor?.view) scrollers = [editor.view.a.scrollDOM, editor.view.b.scrollDOM];
+    };
+    const example = (value: string) => (
+      <CodeMirrorMerge ref={ref} destroyRerender={destroyRerender}>
+        <Original value="left" />
+        <Modified value={value} />
+      </CodeMirrorMerge>
+    );
+
+    const { container, rerender } = render(example('right'));
+    rerender(example('changed'));
+
+    const [original, modified] = getEditors(container);
+    expect(scrollers[0]).toBe(original.scrollDOM);
+    expect(scrollers[1]).toBe(modified.scrollDOM);
   });
 
   it('creates the merge view without custom extensions', () => {

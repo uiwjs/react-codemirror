@@ -1,4 +1,4 @@
-import React, { useEffect, useImperativeHandle, useRef } from 'react';
+import React, { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { EditorSelection, EditorState, EditorStateConfig, StateEffect } from '@codemirror/state';
 import { ExternalChange, getDefaultExtensions } from '@uiw/react-codemirror';
 import { MergeView, MergeConfig, DirectMergeConfig } from '@codemirror/merge';
@@ -34,6 +34,8 @@ const restoreSelection = (editor: EditorView, { ranges, mainIndex }: EditorSelec
 /** A change that comes from the `value` prop. `onChange` is not called for it, like in `@uiw/react-codemirror`. */
 const isExternalChange = (vu: ViewUpdate) => vu.transactions.some((tr) => tr.annotation(ExternalChange));
 
+const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
+
 export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((props, ref) => {
   const {
     className,
@@ -62,23 +64,6 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
     diffConfig,
     root,
   };
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      container: editor.current,
-      view: view.current,
-      modified,
-      original,
-      config: {
-        a: original!,
-        b: modified!,
-        parent: editor.current!,
-        ...opts,
-      },
-    }),
-    [editor, view, modified, original, opts],
-  );
 
   // The listeners outlive this render, so they have to look up the latest `onChange`
   const onChange = useRef<{ original?: OriginalProps['onChange']; modified?: ModifiedProps['onChange'] }>({});
@@ -126,7 +111,8 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
     }
   }, [view, editor, originalExtension, modifiedExtension]);
 
-  useEffect(() => {
+  // Finish replacing the view before useImperativeHandle exposes its DOM to the parent.
+  useIsomorphicLayoutEffect(() => {
     const originalState = view.current?.a.state;
     const modifiedState = view.current?.b.state;
     if (original && original.doc !== undefined && view.current) {
@@ -183,6 +169,23 @@ export const Internal = React.forwardRef<InternalRef, CodeMirrorMergeProps>((pro
       restoreSelection(view.current.b, modifiedSelection);
     }
   }, [view, theme, editor.current, original, modified, originalExtension, modifiedExtension, destroyRerender]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      container: editor.current,
+      view: view.current,
+      modified,
+      original,
+      config: {
+        a: original!,
+        b: modified!,
+        parent: editor.current!,
+        ...opts,
+      },
+    }),
+    [editor, view, modified, original, opts],
+  );
 
   useEffect(() => () => view.current && view.current.destroy(), []);
 
